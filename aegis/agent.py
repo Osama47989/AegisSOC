@@ -1,12 +1,16 @@
+import os
 import json
 import requests
 
 from aegis.incidents import list_incidents
 
 
-OLLAMA_API = "http://127.0.0.1:11434/api/generate"
+OLLAMA_API = os.getenv(
+    "OLLAMA_API",
+    "http://127.0.0.1:11434/api/generate"
+)
 
-MODEL = "qwen2.5:3b"
+MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
 
 
 SYSTEM_PROMPT = """
