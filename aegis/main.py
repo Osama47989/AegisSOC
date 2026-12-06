@@ -1,7 +1,8 @@
 from aegis.pipeline import process_events
+from aegis.detection import detect_threats
 
 APP_NAME = "AegisSOC"
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 
 def main():
@@ -13,23 +14,31 @@ def main():
 
     results = process_events("samples/security_events.json")
 
-    print("[+] Security processing pipeline completed")
-    print(f"[+] Total events: {results['total']}")
-    print(f"[+] Accepted events: {len(results['accepted'])}")
-    print(f"[+] Rejected events: {len(results['rejected'])}")
+    alerts = detect_threats(results["accepted"])
 
-    print("\n--- Security Events ---")
+    print("\n--- Security Operations Summary ---")
 
-    for event in results["accepted"]:
-        print(
-            f"{event['event_id']} | "
-            f"{event['event_type']} | "
-            f"{event['source_ip']} | "
-            f"{event['severity']}"
-        )
+    print(f"Total events: {results['total']}")
+    print(f"Accepted events: {len(results['accepted'])}")
+    print(f"Rejected events: {len(results['rejected'])}")
+    print(f"Security alerts: {len(alerts)}")
 
-    for rejection in results["rejected"]:
-        print(f"[!] Rejected: {rejection}")
+    print("\n--- Detected Security Threats ---")
+
+    for alert in alerts:
+
+        print("-" * 60)
+        print(f"Rule: {alert['rule_id']}")
+        print(f"Threat: {alert['title']}")
+        print(f"Severity: {alert['severity'].upper()}")
+        print(f"Source IP: {alert['source_ip']}")
+        print(f"Username: {alert['username']}")
+        print(f"Timestamp: {alert['timestamp']}")
+        print(f"MITRE ATT&CK: {alert['mitre_attack']}")
+        print(f"Evidence: {', '.join(alert['evidence'])}")
+        print(f"Status: {alert['status']}")
+
+    print("=" * 60)
 
 
 if __name__ == "__main__":
