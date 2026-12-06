@@ -1,3 +1,4 @@
+from aegis.mcp_config import create_mcp_server_parameters
 import json
 import sys
 import asyncio
@@ -31,10 +32,7 @@ async def call_security_tool(tool, arguments):
         "arguments": arguments
     })
 
-    server = StdioServerParameters(
-        command=sys.executable,
-        args=["-m", "aegis.mcp_server"]
-    )
+    server = create_mcp_server_parameters()
 
     async with stdio_client(server) as streams:
 

@@ -1,3 +1,4 @@
+from aegis.mcp_config import create_mcp_server_parameters
 import asyncio
 import sys
 
@@ -8,10 +9,7 @@ from mcp.client.stdio import stdio_client
 
 async def main():
 
-    server = StdioServerParameters(
-        command=sys.executable,
-        args=["-m", "aegis.mcp_server"]
-    )
+    server = create_mcp_server_parameters()
 
     async with stdio_client(server) as (
         read_stream,

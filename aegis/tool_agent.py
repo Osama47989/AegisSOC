@@ -1,3 +1,4 @@
+from aegis.mcp_config import create_mcp_server_parameters
 import os
 import asyncio
 import json
@@ -186,10 +187,7 @@ async def execute_security_request(user_request):
 
     # Layer 2: Establish MCP communication.
 
-    server = StdioServerParameters(
-        command=sys.executable,
-        args=["-m", "aegis.mcp_server"]
-    )
+    server = create_mcp_server_parameters()
 
     async with stdio_client(server) as (
         read_stream,
