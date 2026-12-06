@@ -1,0 +1,42 @@
+[
+    {
+        "event_id": "EVT-001",
+        "timestamp": "2026-12-06T07:00:00Z",
+        "source_ip": "192.168.1.25",
+        "event_type": "authentication_failure",
+        "username": "admin",
+        "severity": "medium"
+    },
+    {
+        "event_id": "EVT-002",
+        "timestamp": "2026-12-06T07:01:00Z",
+        "source_ip": "192.168.1.25",
+        "event_type": "authentication_failure",
+        "username": "admin",
+        "severity": "medium"
+    },
+    {
+        "event_id": "EVT-003",
+        "timestamp": "2026-12-06T07:02:00Z",
+        "source_ip": "192.168.1.25",
+        "event_type": "authentication_failure",
+        "username": "admin",
+        "severity": "medium"
+    },
+    {
+        "event_id": "EVT-004",
+        "timestamp": "2026-12-06T07:03:00Z",
+        "source_ip": "192.168.1.25",
+        "event_type": "authentication_success",
+        "username": "admin",
+        "severity": "low"
+    },
+    {
+        "event_id": "EVT-005",
+        "timestamp": "2026-12-06T07:04:00Z",
+        "source_ip": "192.168.1.40",
+        "event_type": "malware_detected",
+        "username": "employee",
+        "severity": "critical"
+    }
+]
