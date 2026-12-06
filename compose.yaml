@@ -1,0 +1,23 @@
+services:
+  aegissoc:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: aegissoc:1.0
+
+    container_name: aegissoc
+
+    ports:
+      - "127.0.0.1:8501:8501"
+
+    volumes:
+      - ./reports:/app/reports
+
+    security_opt:
+      - no-new-privileges:true
+
+    cap_drop:
+      - ALL
+
+    restart: unless-stopped
