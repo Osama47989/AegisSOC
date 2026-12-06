@@ -1,0 +1,73 @@
+name: AegisSOC Security CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+
+  python-validation:
+
+    name: Python Security Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Validate dependencies
+        run: python -m pip check
+
+      - name: Validate Python syntax
+        run: python -m compileall -q aegis tests dashboard.py
+
+      - name: Execute security tests
+        run: python -m pytest -v
+
+  docker-validation:
+
+    name: Docker Security Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    needs: python-validation
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build AegisSOC image
+        run: docker build -t aegissoc:ci .
+
+      - name: Verify non-root execution
+        run: |
+          docker run --rm aegissoc:ci python -c "import os; assert os.getuid() != 0"
+
+      - name: Verify Trivy installation
+        run: docker run --rm aegissoc:ci trivy --version
+
+      - name: Execute containerised security tests
+        run: |
+          docker run --rm aegissoc:ci python -m pytest -v -p no:cacheprovider
+
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
