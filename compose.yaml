@@ -13,10 +13,12 @@ services:
 
     volumes:
       - ./reports:/app/reports
+      - trivy_cache:/app/trivy-cache
 
     environment:
       OLLAMA_API: "http://host.docker.internal:11434/api/generate"
       OLLAMA_MODEL: "qwen2.5:3b"
+      TRIVY_CACHE_DIR: "/app/trivy-cache"
 
     security_opt:
       - no-new-privileges:true
@@ -25,3 +27,6 @@ services:
       - ALL
 
     restart: unless-stopped
+
+volumes:
+  trivy_cache:

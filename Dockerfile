@@ -1,3 +1,5 @@
+FROM aquasec/trivy:0.77.0 AS trivy_source
+
 FROM python:3.12-slim
 
 LABEL maintainer="Muhammad Osama Ramay"
@@ -6,8 +8,11 @@ LABEL description="AegisSOC AI-Assisted Security Operations Platform"
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 ENV PIP_NO_CACHE_DIR=1
+ENV TRIVY_CACHE_DIR=/app/trivy-cache
 
 WORKDIR /app
+
+COPY --from=trivy_source /usr/local/bin/trivy /usr/local/bin/trivy
 
 COPY requirements.txt .
 
@@ -18,8 +23,8 @@ RUN groupadd --system aegis && \
 
 COPY --chown=aegis:aegis . .
 
-RUN mkdir -p /app/reports && \
-    chown -R aegis:aegis /app/reports
+RUN mkdir -p /app/reports /app/trivy-cache && \
+    chown -R aegis:aegis /app/reports /app/trivy-cache
 
 USER aegis
 
