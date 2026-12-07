@@ -1,64 +1,48 @@
-\# AegisSOC
+# AegisSOC
 
-
-
-\## AI-Assisted Security Operations and Vulnerability Management Platform
-
-
+## AI-Assisted Security Operations and Vulnerability Management Platform
 
 Developed by Muhammad Osama Ramay
 
-
-
 AegisSOC is a defensive cybersecurity research platform integrating threat detection, vulnerability intelligence, AI-assisted investigation, authorised tool execution, security assessment and remediation verification.
-
-
 
 The platform demonstrates practical applications of Security Operations, DevSecOps, Agentic AI, Cloud Security and Vulnerability Management.
 
+## Core Capabilities
 
+- Security event ingestion and normalisation
 
-\## Core Capabilities
+- Rule-based threat detection
 
+- MITRE ATT\&CK classification
 
+- Vulnerability intelligence and risk prioritisation
 
-\- Security event ingestion and normalisation
+- Security incident lifecycle management
 
-\- Rule-based threat detection
+- AI-assisted incident investigation
 
-\- MITRE ATT\&CK classification
+- LangGraph workflow orchestration
 
-\- Vulnerability intelligence and risk prioritisation
+- Model Context Protocol (MCP) integration
 
-\- Security incident lifecycle management
+- Human-reviewed remediation workflows
 
-\- AI-assisted incident investigation
+- Automated remediation verification
 
-\- LangGraph workflow orchestration
+- Static Application Security Testing (SAST)
 
-\- Model Context Protocol (MCP) integration
+- Software Composition Analysis (SCA)
 
-\- Human-reviewed remediation workflows
+- Container vulnerability assessment
 
-\- Automated remediation verification
+- Terraform infrastructure security scanning
 
-\- Static Application Security Testing (SAST)
+- Automated CI security quality gates
 
-\- Software Composition Analysis (SCA)
+- Interactive security operations dashboard
 
-\- Container vulnerability assessment
-
-\- Terraform infrastructure security scanning
-
-\- Automated CI security quality gates
-
-\- Interactive security operations dashboard
-
-
-
-\## System Architecture
-
-
+## System Architecture
 
 ```mermaid
 
@@ -72,8 +56,6 @@ flowchart TD
 
 &#x20;   D --> E\[AI Investigation]
 
-
-
 &#x20;   F\[Security Assets] --> G\[Authorised MCP Tools]
 
 &#x20;   G --> H\[Security Scanners]
@@ -81,8 +63,6 @@ flowchart TD
 &#x20;   H --> I\[Vulnerability Intelligence]
 
 &#x20;   I --> J\[Risk Prioritisation]
-
-
 
 &#x20;   E --> K\[Human Review]
 
@@ -92,8 +72,6 @@ flowchart TD
 
 &#x20;   L --> M\[Security Verification]
 
-
-
 &#x20;   D --> N\[Streamlit Dashboard]
 
 &#x20;   H --> N
@@ -102,11 +80,7 @@ flowchart TD
 
 ```
 
-
-
-\## Technology Stack
-
-
+## Technology Stack
 
 | Technology | Purpose |
 
@@ -146,15 +120,9 @@ flowchart TD
 
 | Pytest | Automated regression testing |
 
-
-
-\## AI Security and MCP Integration
-
-
+## AI Security and MCP Integration
 
 AegisSOC exposes six authorised security tools:
-
-
 
 | Tool | Capability |
 
@@ -172,65 +140,43 @@ AegisSOC exposes six authorised security tools:
 
 | scan\_cloud\_security | Assess authorised Terraform configurations |
 
-
-
 The AI agent selects tools through natural-language requests.
-
-
 
 Tool selections and arguments are independently validated before execution.
 
+### Example Authorised Requests
 
+- Perform a cloud security assessment of cloud\_hardened.
 
-\### Example Authorised Requests
+- Perform a SAST assessment of aegissoc\_source.
 
+- Scan vulnerable\_fixture for dependency vulnerabilities.
 
+### Security Guardrails
 
-\- Perform a cloud security assessment of cloud\_hardened.
+- Explicit tool allowlisting
 
-\- Perform a SAST assessment of aegissoc\_source.
+- Authorised asset restrictions
 
-\- Scan vulnerable\_fixture for dependency vulnerabilities.
+- Argument validation
 
+- User request and asset alignment
 
+- Unauthorised path rejection
 
-\### Security Guardrails
+- Cloud deployment restrictions
 
+- Human review requirements
 
-
-\- Explicit tool allowlisting
-
-\- Authorised asset restrictions
-
-\- Argument validation
-
-\- User request and asset alignment
-
-\- Unauthorised path rejection
-
-\- Cloud deployment restrictions
-
-\- Human review requirements
-
-\- No unrestricted AI shell execution
-
-
+- No unrestricted AI shell execution
 
 These controls reduce the risks associated with AI-generated tool decisions but do not constitute comprehensive prompt-injection protection.
 
+## Security Assessment Results
 
-
-\## Security Assessment Results
-
-
-
-\### Container Security
-
-
+### Container Security
 
 An original Docker image was assessed using Trivy, hardened through operating system package upgrades and subsequently reassessed.
-
-
 
 | Severity | Before | After |
 
@@ -248,35 +194,23 @@ An original Docker image was assessed using Trivy, hardened through operating sy
 
 | Total | 243 | 201 |
 
-
-
 Results:
 
+- 17.28% net reduction in vulnerability occurrences
 
+- Seven targeted fixable high-severity findings removed
 
-\- 17.28% net reduction in vulnerability occurrences
+- Zero remaining fixable high or critical findings in the assessed hardened image
 
-\- Seven targeted fixable high-severity findings removed
+- Non-root execution preserved
 
-\- Zero remaining fixable high or critical findings in the assessed hardened image
-
-\- Non-root execution preserved
-
-\- Automated regression tests passed
-
-
+- Automated regression tests passed
 
 Residual vulnerabilities require continued risk assessment and monitoring.
 
-
-
-\### Cloud Infrastructure Security
-
-
+### Cloud Infrastructure Security
 
 Intentionally vulnerable and hardened AWS Terraform configurations were assessed using Trivy.
-
-
 
 | Severity | Before | After |
 
@@ -292,89 +226,63 @@ Intentionally vulnerable and hardened AWS Terraform configurations were assessed
 
 | Total | 13 | 0 |
 
-
-
 Results:
 
+- 100% reduction in reported laboratory misconfigurations
 
+- Nine blocking findings reduced to zero
 
-\- 100% reduction in reported laboratory misconfigurations
+- 82 security checks passed against the hardened configuration
 
-\- Nine blocking findings reduced to zero
-
-\- 82 security checks passed against the hardened configuration
-
-\- No live cloud infrastructure deployed
-
-
+- No live cloud infrastructure deployed
 
 These results apply to the tested laboratory configurations and scanner rules.
 
-
-
-\### Static Application Security Testing
-
-
+### Static Application Security Testing
 
 AegisSOC integrates Bandit and Semgrep security assessments.
 
-
-
 The platform supports:
 
+- Structured findings
 
+- Severity normalisation
 
-\- Structured findings
+- Unified assessment reports
 
-\- Severity normalisation
+- Dashboard-based inspection
 
-\- Unified assessment reports
+- CI security quality gates
 
-\- Dashboard-based inspection
-
-\- CI security quality gates
-
-
-
-\## Security Operations Dashboard
-
-
+## Security Operations Dashboard
 
 The Streamlit interface provides eleven operational sections covering:
 
+- Security overview
 
+- Incident management
 
-\- Security overview
+- Vulnerability intelligence
 
-\- Incident management
+- Source code security
 
-\- Vulnerability intelligence
+- Container security
 
-\- Source code security
+- Cloud security
 
-\- Container security
+- AI-assisted investigation
 
-\- Cloud security
+- Security tool execution
 
-\- AI-assisted investigation
+- Remediation management
 
-\- Security tool execution
+- Remediation verification
 
-\- Remediation management
+- System architecture
 
-\- Remediation verification
-
-\- System architecture
-
-
-
-\## DevSecOps Pipeline
-
-
+## DevSecOps Pipeline
 
 The GitHub Actions workflow defines four validation jobs:
-
-
 
 1\. Python validation and regression testing
 
@@ -384,53 +292,37 @@ The GitHub Actions workflow defines four validation jobs:
 
 4\. Cloud infrastructure security validation
 
-
-
 Security policies include:
 
+- Blocking high-severity SAST findings
 
+- Blocking fixable high and critical container vulnerabilities
 
-\- Blocking high-severity SAST findings
+- Blocking high and critical Terraform misconfigurations
 
-\- Blocking fixable high and critical container vulnerabilities
+- Cloud scan coverage validation
 
-\- Blocking high and critical Terraform misconfigurations
+- Positive detection controls using insecure laboratory configurations
 
-\- Cloud scan coverage validation
-
-\- Positive detection controls using insecure laboratory configurations
-
-\- Structured security report export
-
-
+- Structured security report export
 
 Remote GitHub Actions execution must be verified after publication.
 
+## Installation
 
+### Prerequisites
 
-\## Installation
+- Docker and Docker Compose
 
+- Git
 
+- Ollama for AI-assisted capabilities
 
-\### Prerequisites
+- Trivy for host-based security scanning
 
+- Python 3.12 for local development
 
-
-\- Docker and Docker Compose
-
-\- Git
-
-\- Ollama for AI-assisted capabilities
-
-\- Trivy for host-based security scanning
-
-\- Python 3.12 for local development
-
-
-
-\### Start Ollama
-
-
+### Start Ollama
 
 ```bash
 
@@ -438,15 +330,9 @@ ollama pull qwen2.5:3b
 
 ```
 
-
-
 Ensure the Ollama service is running.
 
-
-
-\### Start AegisSOC
-
-
+### Start AegisSOC
 
 ```bash
 
@@ -454,19 +340,11 @@ docker compose up -d --build
 
 ```
 
-
-
 Open the dashboard:
-
-
 
 http://localhost:8501
 
-
-
-\### Verify Container Health
-
-
+### Verify Container Health
 
 ```bash
 
@@ -474,11 +352,7 @@ docker compose ps
 
 ```
 
-
-
-\### Execute Automated Tests
-
-
+### Execute Automated Tests
 
 ```bash
 
@@ -486,15 +360,9 @@ docker compose exec aegissoc python -m pytest -q -p no:cacheprovider
 
 ```
 
-
-
-\## Local Development
-
-
+## Local Development
 
 Create a Python virtual environment:
-
-
 
 ```bash
 
@@ -502,11 +370,7 @@ python -m venv .venv
 
 ```
 
-
-
 Activate the environment on Windows:
-
-
 
 ```powershell
 
@@ -514,11 +378,7 @@ Activate the environment on Windows:
 
 ```
 
-
-
 Install dependencies:
-
-
 
 ```bash
 
@@ -526,11 +386,7 @@ python -m pip install -r requirements.txt
 
 ```
 
-
-
 Execute regression tests:
-
-
 
 ```bash
 
@@ -538,11 +394,7 @@ python -m pytest -q
 
 ```
 
-
-
 Start the dashboard:
-
-
 
 ```bash
 
@@ -550,45 +402,33 @@ python -m streamlit run dashboard.py
 
 ```
 
-
-
-\## Automated Testing
-
-
+## Automated Testing
 
 The project achieved 119 passing automated regression tests on Windows and Docker during development.
 
-
-
 Test coverage includes:
 
+- Threat detection
 
+- Security guardrails
 
-\- Threat detection
+- MCP configuration
 
-\- Security guardrails
+- Source code security
 
-\- MCP configuration
+- Unified SAST assessment
 
-\- Source code security
+- Vulnerability scanning
 
-\- Unified SAST assessment
+- Container security
 
-\- Vulnerability scanning
+- Cloud security
 
-\- Container security
+- Remediation comparison
 
-\- Cloud security
+- Authorised tool selection
 
-\- Remediation comparison
-
-\- Authorised tool selection
-
-
-
-\## Repository Structure
-
-
+## Repository Structure
 
 ```text
 
@@ -628,99 +468,69 @@ AegisSOC/
 
 ```
 
-
-
-\## Security Limitations
-
-
+## Security Limitations
 
 AegisSOC is a cybersecurity research and educational platform.
 
-
-
 Current limitations include:
 
+- Rule-based detection cannot identify every attack.
 
+- AI-generated assessments may contain incorrect conclusions.
 
-\- Rule-based detection cannot identify every attack.
+- Human review remains necessary.
 
-\- AI-generated assessments may contain incorrect conclusions.
+- Tool validation does not provide comprehensive prompt-injection protection.
 
-\- Human review remains necessary.
+- Vulnerability intelligence depends on external data availability.
 
-\- Tool validation does not provide comprehensive prompt-injection protection.
+- Container assessments may become outdated after image rebuilds.
 
-\- Vulnerability intelligence depends on external data availability.
+- Imported scanner reports require additional integrity validation.
 
-\- Container assessments may become outdated after image rebuilds.
+- Terraform scanning does not assess live cloud infrastructure.
 
-\- Imported scanner reports require additional integrity validation.
+- Zero scanner findings do not establish complete security.
 
-\- Terraform scanning does not assess live cloud infrastructure.
+- Local dashboard deployment is not designed for unrestricted internet exposure.
 
-\- Zero scanner findings do not establish complete security.
+- Production readiness and enterprise-scale performance have not been established.
 
-\- Local dashboard deployment is not designed for unrestricted internet exposure.
-
-\- Production readiness and enterprise-scale performance have not been established.
-
-
-
-\## Responsible Use
-
-
+## Responsible Use
 
 This project is intended for authorised defensive security assessment, research and education.
 
-
-
 The vulnerable application and Terraform configurations are intentionally insecure laboratory fixtures.
-
-
 
 Do not deploy these fixtures into production environments or install the intentionally vulnerable dependencies.
 
-
-
 Do not execute Terraform deployment commands against the laboratory configurations.
 
-
-
-\## Author
-
-
+## Author
 
 Muhammad Osama Ramay
 
-
-
 BSc Electrical Engineering
-
-
 
 MSc Cybersecurity and Digital Forensics — In Progress  
 
 University of Huddersfield
 
-
-
 Professional interests:
 
+- Security Operations
 
+- Blue Team Security
 
-\- Security Operations
+- Security Engineering
 
-\- Blue Team Security
+- Agentic AI Security
 
-\- Security Engineering
+- Vulnerability Management
 
-\- Agentic AI Security
+- Cloud Security
 
-\- Vulnerability Management
+- DevSecOps
 
-\- Cloud Security
-
-\- DevSecOps
-
-\- Digital Forensics
+- Digital Forensics
 
