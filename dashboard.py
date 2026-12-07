@@ -1,8 +1,8 @@
 import asyncio
 import json
-
 from pathlib import Path
 from collections import Counter
+from datetime import datetime, timezone
 
 import streamlit as st
 
@@ -18,6 +18,7 @@ from aegis.remediation import (
 
 from aegis.workflow import run_investigation
 from aegis.tool_agent import execute_security_request
+from aegis.unified_sast import generate_unified_sast_report
 
 
 REPORTS = Path(__file__).resolve().parent / "reports"
@@ -39,7 +40,7 @@ def load_report(filename):
 
     try:
         return json.loads(
-            path.read_text(encoding="utf-8")
+            path.read_text(encoding="utf-8-sig")
         )
 
     except (OSError, ValueError):
@@ -49,13 +50,21 @@ def load_report(filename):
 def show_table(records):
 
     if records:
+
         st.dataframe(
             records,
             use_container_width=True,
             hide_index=True
         )
+
     else:
+
         st.info("No records available.")
+
+
+# ==================================================
+# SECURITY OVERVIEW
+# ==================================================
 
 
 def overview():
@@ -69,11 +78,13 @@ def overview():
         "remediation_verification.json"
     )
 
+    sast = load_report(
+        "unified_sast_report.json"
+    )
+
     active = [
         i for i in incidents
-        if i["status"] not in {
-            "resolved", "closed"
-        }
+        if i["status"] not in {"resolved", "closed"}
     ]
 
     critical = [
@@ -107,6 +118,7 @@ def overview():
 
         if severity:
             st.bar_chart(dict(severity))
+
         else:
             st.info("No active incidents.")
 
@@ -122,6 +134,41 @@ def overview():
             st.bar_chart(dict(statuses))
 
     st.divider()
+
+    if sast:
+
+        st.subheader("Source Code Security")
+
+        counts = sast.get("severity_counts", {})
+
+        c1, c2, c3, c4 = st.columns(4)
+
+        c1.metric(
+            "SAST Findings",
+            sast.get("total_findings", 0)
+        )
+
+        c2.metric(
+            "High and Critical",
+            counts.get("HIGH", 0)
+            + counts.get("CRITICAL", 0)
+        )
+
+        c3.metric(
+            "Scanners Completed",
+            sast.get("scanners_completed", 0)
+        )
+
+        c4.metric(
+            "Report Status",
+            sast.get("status", "Unknown").title()
+        )
+
+        st.caption(
+            "Metrics are based on the latest saved report."
+        )
+
+        st.divider()
 
     if verification:
 
@@ -153,6 +200,11 @@ def overview():
             verification["resolution_percentage"],
             "%"
         )
+
+
+# ==================================================
+# INCIDENT MANAGEMENT
+# ==================================================
 
 
 def incident_management():
@@ -209,6 +261,11 @@ def incident_management():
         show_table(
             get_incident_history(selected)
         )
+
+
+# ==================================================
+# VULNERABILITY INTELLIGENCE
+# ==================================================
 
 
 def vulnerability_intelligence():
@@ -271,7 +328,274 @@ def vulnerability_intelligence():
         for item in report["prioritised_findings"]:
 
             if item["finding"]["vulnerability_id"] == selected:
+
                 st.json(item)
+
+
+# ==================================================
+# SOURCE CODE SECURITY
+# ==================================================
+
+
+def source_code_security():
+
+    st.header("Source Code Security")
+
+    st.caption(
+        "Unified static application security analysis "
+        "using Bandit and imported Semgrep results."
+    )
+
+    st.info(
+        "Bandit performs a live source code assessment. "
+        "Semgrep findings are imported from an existing "
+        "report and may not reflect the latest source code."
+    )
+
+    if st.button("Generate Unified SAST Assessment"):
+
+        try:
+
+            with st.spinner(
+                "Performing unified security assessment..."
+            ):
+
+                report = generate_unified_sast_report()
+
+                REPORTS.mkdir(
+                    parents=True,
+                    exist_ok=True
+                )
+
+                output = (
+                    REPORTS / "unified_sast_report.json"
+                )
+
+                output.write_text(
+                    json.dumps(report, indent=2),
+                    encoding="utf-8"
+                )
+
+                st.session_state["sast_result"] = report
+
+            st.success("Assessment report generated.")
+
+        except Exception as error:
+
+            st.error(
+                f"SAST assessment failed: {error}"
+            )
+
+    report = st.session_state.get("sast_result")
+
+    if report is None:
+
+        report = load_report(
+            "unified_sast_report.json"
+        )
+
+    if not report:
+
+        st.warning(
+            "No unified SAST report is available."
+        )
+
+        return
+
+    status = report.get("status")
+
+    if status == "completed":
+
+        st.success("Both scanner reports are available.")
+
+    elif status == "partial":
+
+        st.warning(
+            "Partial assessment: one scanner failed."
+        )
+
+    else:
+
+        st.error("Assessment failed.")
+
+    timestamp = report.get("timestamp")
+
+    if timestamp:
+
+        st.caption(
+            f"Unified report generated: {timestamp}"
+        )
+
+        try:
+
+            generated = datetime.fromisoformat(
+                timestamp.replace("Z", "+00:00")
+            )
+
+            age = (
+                datetime.now(timezone.utc) - generated
+            ).total_seconds()
+
+            if age > 86400:
+
+                st.warning(
+                    "The unified report is over 24 hours old."
+                )
+
+        except (ValueError, TypeError):
+
+            st.warning(
+                "Report timestamp could not be validated."
+            )
+
+    st.divider()
+
+    counts = report.get("severity_counts", {})
+
+    c1, c2, c3, c4, c5, c6 = st.columns(6)
+
+    c1.metric(
+        "Total Findings",
+        report.get("total_findings", 0)
+    )
+
+    c2.metric("Critical", counts.get("CRITICAL", 0))
+    c3.metric("High", counts.get("HIGH", 0))
+    c4.metric("Medium", counts.get("MEDIUM", 0))
+    c5.metric("Low", counts.get("LOW", 0))
+    c6.metric("Unknown", counts.get("UNKNOWN", 0))
+
+    st.subheader("Severity Distribution")
+
+    st.bar_chart({
+        "Critical": counts.get("CRITICAL", 0),
+        "High": counts.get("HIGH", 0),
+        "Medium": counts.get("MEDIUM", 0),
+        "Low": counts.get("LOW", 0),
+        "Unknown": counts.get("UNKNOWN", 0)
+    })
+
+    st.divider()
+
+    st.subheader("Scanner Execution Summary")
+
+    show_table(
+        report.get("scanner_summary", [])
+    )
+
+    errors = report.get("errors", [])
+
+    if errors:
+
+        st.subheader("Scanner Errors")
+
+        show_table(errors)
+
+    st.divider()
+
+    st.subheader("Security Findings")
+
+    findings = report.get("findings", [])
+
+    left, right = st.columns(2)
+
+    with left:
+
+        severity = st.selectbox(
+            "Filter SAST Severity",
+            [
+                "All",
+                "CRITICAL",
+                "HIGH",
+                "MEDIUM",
+                "LOW",
+                "UNKNOWN"
+            ]
+        )
+
+    with right:
+
+        scanner = st.selectbox(
+            "Filter Security Scanner",
+            ["All", "Bandit", "Semgrep"]
+        )
+
+    filtered = findings
+
+    if severity != "All":
+
+        filtered = [
+            finding for finding in filtered
+            if finding.get("severity") == severity
+        ]
+
+    if scanner != "All":
+
+        filtered = [
+            finding for finding in filtered
+            if finding.get("scanner") == scanner
+        ]
+
+    st.caption(
+        f"Displaying {len(filtered)} "
+        f"of {len(findings)} findings."
+    )
+
+    show_table([
+        {
+            "Finding ID": finding.get("finding_id"),
+            "Scanner": finding.get("scanner"),
+            "Severity": finding.get("severity"),
+            "Confidence": finding.get("confidence"),
+            "Description": finding.get("title"),
+            "File": finding.get("file"),
+            "Line": finding.get("line"),
+            "CWE": str(finding.get("cwe") or "Unknown")
+        }
+        for finding in filtered
+    ])
+
+    if filtered:
+
+        st.subheader("Detailed Finding Inspection")
+
+        selected = st.selectbox(
+            "Inspect Security Finding",
+            list(range(len(filtered))),
+            format_func=lambda index: (
+                f"{filtered[index].get('finding_id')} | "
+                f"{filtered[index].get('file')} | "
+                f"Line {filtered[index].get('line')}"
+            )
+        )
+
+        st.json(filtered[selected])
+
+    st.divider()
+
+    st.subheader("Security Governance")
+
+    st.warning(
+        "All findings require human review. "
+        "Scanner warnings are not automatically "
+        "confirmed vulnerabilities."
+    )
+
+    st.write(
+        "Automatic remediation: Disabled"
+    )
+
+    st.download_button(
+        label="Download Unified SAST Report",
+        data=json.dumps(report, indent=2),
+        file_name="aegissoc_sast_report.json",
+        mime="application/json"
+    )
+
+
+# ==================================================
+# AI INCIDENT INVESTIGATION
+# ==================================================
 
 
 def ai_investigation():
@@ -296,6 +620,11 @@ def ai_investigation():
 
     if st.button("Launch AI Investigation"):
 
+        st.session_state.pop(
+            "investigation_result",
+            None
+        )
+
         try:
 
             with st.spinner("Investigating incident..."):
@@ -305,6 +634,10 @@ def ai_investigation():
                 st.session_state[
                     "investigation_result"
                 ] = report
+
+                st.session_state[
+                    "investigation_incident_id"
+                ] = selected
 
         except Exception as error:
 
@@ -316,13 +649,23 @@ def ai_investigation():
         "investigation_result"
     )
 
-    if report:
+    if (
+        report
+        and st.session_state.get(
+            "investigation_incident_id"
+        ) == selected
+    ):
 
         st.warning(
             "AI-generated assessment requires human review."
         )
 
         st.json(report)
+
+
+# ==================================================
+# AI SECURITY CONSOLE
+# ==================================================
 
 
 def ai_console():
@@ -344,10 +687,13 @@ def ai_console():
         st.code(
             "Show me all security incidents\n"
             "Investigate vulnerability CVE-2021-44228\n"
-            "Scan vulnerable_fixture"
+            "Scan vulnerable_fixture\n"
+            "Perform SAST on aegissoc_source using Bandit"
         )
 
     if st.button("Execute Security Request"):
+
+        st.session_state.pop("console_result", None)
 
         if not request.strip():
 
@@ -393,7 +739,9 @@ def ai_console():
 
         else:
 
-            st.success("Security operation completed.")
+            st.success(
+                "Security operation completed."
+            )
 
         metadata = {
             key: value
@@ -412,6 +760,11 @@ def ai_console():
             except (ValueError, TypeError):
 
                 st.text(str(record))
+
+
+# ==================================================
+# REMEDIATION MANAGEMENT
+# ==================================================
 
 
 def remediation_management():
@@ -445,6 +798,11 @@ def remediation_management():
     )
 
 
+# ==================================================
+# REMEDIATION VERIFICATION
+# ==================================================
+
+
 def fix_verification():
 
     st.header("Remediation Verification")
@@ -460,25 +818,10 @@ def fix_verification():
 
     c1, c2, c3, c4 = st.columns(4)
 
-    c1.metric(
-        "Before",
-        report["before_count"]
-    )
-
-    c2.metric(
-        "After",
-        report["after_count"]
-    )
-
-    c3.metric(
-        "Resolved",
-        report["resolved_count"]
-    )
-
-    c4.metric(
-        "New Findings",
-        report["new_count"]
-    )
+    c1.metric("Before", report["before_count"])
+    c2.metric("After", report["after_count"])
+    c3.metric("Resolved", report["resolved_count"])
+    c4.metric("New Findings", report["new_count"])
 
     st.bar_chart({
         "Before": report["before_count"],
@@ -486,21 +829,23 @@ def fix_verification():
     })
 
     st.subheader("Resolved Findings")
-
     show_table(report["resolved"])
 
     st.subheader("Remaining Findings")
-
     show_table(report["remaining"])
 
     st.subheader("New Findings")
-
     show_table(report["new_findings"])
 
     st.caption(
         "Verification applies to the isolated "
         "dependency declaration fixture."
     )
+
+
+# ==================================================
+# SECURITY ARCHITECTURE
+# ==================================================
 
 
 def security_architecture():
@@ -522,40 +867,68 @@ Request Intent Validation
       |
 MCP Tool Allowlist
       |
-Security Tools
+Authorised Security Tools
+      |
+Trivy / Bandit
+      |
+Structured Security Findings
       |
 Evidence Verification
       |
 Human Review
+
+Separate SAST Reporting:
+Bandit + Imported Semgrep Reports
+      |
+Unified SAST Engine
+      |
+Security Dashboard
 """, language="text")
 
     show_table([
-        {"Control": "Tool Allowlisting",
-         "Purpose": "Restrict available capabilities"},
-
-        {"Control": "Argument Validation",
-         "Purpose": "Reject malformed tool inputs"},
-
-        {"Control": "Asset Allowlisting",
-         "Purpose": "Restrict vulnerability scanning"},
-
-        {"Control": "Request Intent Validation",
-         "Purpose": "Reject prohibited request patterns"},
-
-        {"Control": "Evidence Verification",
-         "Purpose": "Detect unsupported event identifiers"},
-
-        {"Control": "Human Approval",
-         "Purpose": "Require approval before laboratory updates"},
-
-        {"Control": "Audit History",
-         "Purpose": "Record incident and approval decisions"}
+        {
+            "Control": "Tool Allowlisting",
+            "Purpose": "Restrict available capabilities"
+        },
+        {
+            "Control": "Argument Validation",
+            "Purpose": "Reject malformed tool inputs"
+        },
+        {
+            "Control": "Asset Allowlisting",
+            "Purpose": "Restrict scanning targets"
+        },
+        {
+            "Control": "Request Intent Validation",
+            "Purpose": "Reject prohibited request patterns"
+        },
+        {
+            "Control": "Subprocess Isolation",
+            "Purpose": "Separate scanner input from MCP"
+        },
+        {
+            "Control": "Evidence Verification",
+            "Purpose": "Detect unsupported event identifiers"
+        },
+        {
+            "Control": "Human Approval",
+            "Purpose": "Require approval before laboratory updates"
+        },
+        {
+            "Control": "Audit History",
+            "Purpose": "Record incident and approval decisions"
+        }
     ])
 
     st.warning(
         "Research prototype. Not intended for "
         "unrestricted production deployment."
     )
+
+
+# ==================================================
+# APPLICATION NAVIGATION
+# ==================================================
 
 
 st.sidebar.title("🛡️ AegisSOC")
@@ -568,6 +941,7 @@ pages = {
     "Security Overview": overview,
     "Incident Management": incident_management,
     "Vulnerability Intelligence": vulnerability_intelligence,
+    "Source Code Security": source_code_security,
     "AI Investigation": ai_investigation,
     "AI Security Console": ai_console,
     "Remediation Management": remediation_management,
