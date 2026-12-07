@@ -82,7 +82,7 @@ jobs:
       - name: Execute Semgrep assessment
         run: |
           docker run --rm \
-            -v "${{ github.workspace }}:/src:ro" \
+            -v "$GITHUB_WORKSPACE:/src:ro" \
             -w /src \
             semgrep/semgrep@sha256:0c8dfa7aa1ca8c50233ec9110e8cd88d139dedd603d56507493f74c6f4b3e062 \
             semgrep scan \
@@ -92,22 +92,18 @@ jobs:
             aegis dashboard.py \
             > reports/semgrep_scan.json
 
-      - name: Enforce security quality gate
+      - name: Enforce SAST security quality gate
         run: |
           python - <<'PYTHON'
           import json
           from pathlib import Path
 
           bandit = json.loads(
-              Path("reports/bandit_scan.json").read_text(
-                  encoding="utf-8"
-              )
+              Path("reports/bandit_scan.json").read_text()
           )
 
           semgrep = json.loads(
-              Path("reports/semgrep_scan.json").read_text(
-                  encoding="utf-8"
-              )
+              Path("reports/semgrep_scan.json").read_text()
           )
 
           for name, report in (
@@ -115,14 +111,10 @@ jobs:
               ("Semgrep", semgrep)
           ):
               if report.get("errors"):
-                  raise SystemExit(
-                      f"{name} reported scanning errors"
-                  )
+                  raise SystemExit(f"{name} scanning errors")
 
               if not isinstance(report.get("results"), list):
-                  raise SystemExit(
-                      f"{name} report is invalid"
-                  )
+                  raise SystemExit(f"{name} invalid report")
 
           bandit_high = [
               finding
@@ -144,12 +136,12 @@ jobs:
           print("Semgrep blocking findings:", len(semgrep_high))
 
           if bandit_high or semgrep_high:
-              raise SystemExit("Security quality gate failed")
+              raise SystemExit("SAST security quality gate failed")
 
-          print("Security quality gate passed")
+          print("SAST security quality gate passed")
           PYTHON
 
-      - name: Upload security assessment reports
+      - name: Upload SAST assessment reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -162,9 +154,9 @@ jobs:
 
   docker-validation:
 
-    name: Docker Security Validation
+    name: Docker and Container Security Validation
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
 
     needs: sast-validation
 
@@ -175,8 +167,13 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Build AegisSOC image
-        run: docker build -t aegissoc:ci .
+        run: docker build --pull -t aegissoc:ci .
 
       - name: Verify non-root execution
         run: |
@@ -194,3 +191,114 @@ jobs:
 
       - name: Validate Docker Compose configuration
         run: docker compose config --quiet
+
+      - name: Prepare container assessment
+        run: |
+          mkdir -p reports
+          docker save aegissoc:ci -o /tmp/aegissoc-ci.tar
+
+      - name: Execute container vulnerability assessment
+        run: |
+          docker run --rm \
+            -v /tmp/aegissoc-ci.tar:/scan/image.tar:ro \
+            aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image \
+            --input /scan/image.tar \
+            --scanners vuln \
+            --format json \
+            --exit-code 0 \
+            > reports/container_scan.json
+
+      - name: Enforce container security quality gate
+        run: |
+          python - <<'PYTHON'
+          import json
+          from pathlib import Path
+
+          from aegis.container_security import (
+              generate_container_security_report
+          )
+
+          raw = json.loads(
+              Path("reports/container_scan.json").read_text()
+          )
+
+          if raw.get("ArtifactType") != "container_image":
+              raise SystemExit("Invalid container artifact type")
+
+          results = raw.get("Results")
+
+          if not isinstance(results, list) or not results:
+              raise SystemExit("Missing container scan results")
+
+          if not any(
+              isinstance(target, dict)
+              and target.get("Class") == "os-pkgs"
+              for target in results
+          ):
+              raise SystemExit("Missing OS package assessment")
+
+          for target in results:
+              if not isinstance(target, dict):
+                  raise SystemExit("Invalid scan target")
+
+              vulnerabilities = target.get("Vulnerabilities")
+
+              if vulnerabilities is None:
+                  continue
+
+              if not isinstance(vulnerabilities, list):
+                  raise SystemExit("Invalid vulnerability records")
+
+              for finding in vulnerabilities:
+                  if not isinstance(finding, dict):
+                      raise SystemExit("Invalid finding")
+
+                  for field in ("VulnerabilityID", "PkgName", "Severity"):
+                      if not isinstance(finding.get(field), str) or not finding[field]:
+                          raise SystemExit(f"Invalid finding field: {field}")
+
+          report = generate_container_security_report("current")
+
+          Path(
+              "reports/container_security_report.json"
+          ).write_text(
+              json.dumps(report, indent=2),
+              encoding="utf-8"
+          )
+
+          print("Total findings:", report["total_findings"])
+          print("Unique vulnerability IDs:",
+                report["unique_vulnerability_ids"])
+
+          print("Severity distribution:",
+                report["severity_counts"])
+
+          print("Fixable high/critical findings:",
+                report["fixable_high_critical"])
+
+          print("Residual high/critical findings:",
+                report["high_critical_findings"])
+
+          if report["security_quality_gate"] != "passed":
+              raise SystemExit(
+                  "Container security quality gate failed"
+              )
+
+          print("Container security quality gate passed")
+          print("Residual findings require human review")
+          PYTHON
+
+      - name: Upload container security reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aegissoc-container-security-reports
+          path: |
+            reports/container_scan.json
+            reports/container_security_report.json
+          retention-days: 30
+
+      - name: Remove temporary container archive
+        if: always()
+        run: rm -f /tmp/aegissoc-ci.tar
