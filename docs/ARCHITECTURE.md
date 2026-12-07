@@ -1,16 +1,10 @@
-\# AegisSOC — System Architecture
+# AegisSOC — System Architecture
 
-
-
-\## 1. Architectural Overview
-
-
+## 1. Architectural Overview
 
 AegisSOC is a modular, AI-assisted security operations
 
 and vulnerability management research platform.
-
-
 
 The architecture separates security assessment,
 
@@ -18,17 +12,11 @@ intelligence enrichment, AI decision-making,
 
 policy enforcement, remediation and presentation.
 
-
-
-\## 2. High-Level Architecture
-
-
+## 2. High-Level Architecture
 
 ```mermaid
 
 flowchart TD
-
-
 
 &#x20;   A\[Security Events] --> B\[Ingestion and Validation]
 
@@ -36,13 +24,9 @@ flowchart TD
 
 &#x20;   C --> D\[Incident Management]
 
-
-
 &#x20;   D --> E\[AI Investigation]
 
 &#x20;   E --> F\[Human Review]
-
-
 
 &#x20;   G\[User Security Request] --> H\[Intent Validation]
 
@@ -52,8 +36,6 @@ flowchart TD
 
 &#x20;   J --> K\[MCP Server]
 
-
-
 &#x20;   K --> L\[Trivy]
 
 &#x20;   K --> M\[Bandit]
@@ -62,27 +44,19 @@ flowchart TD
 
 &#x20;   K --> D
 
-
-
 &#x20;   L --> O\[Security Findings]
 
 &#x20;   M --> O
 
 &#x20;   N --> O
 
-
-
 &#x20;   O --> P\[Risk Prioritisation]
 
 &#x20;   P --> F
 
-
-
 &#x20;   F --> Q\[Approved Laboratory Remediation]
 
 &#x20;   Q --> R\[Remediation Verification]
-
-
 
 &#x20;   D --> S\[Streamlit Dashboard]
 
@@ -92,11 +66,7 @@ flowchart TD
 
 ```
 
-
-
-\## 3. Architectural Layers
-
-
+## 3. Architectural Layers
 
 | Layer | Responsibility |
 
@@ -122,71 +92,49 @@ flowchart TD
 
 | Continuous integration | GitHub Actions |
 
-
-
-\## 4. Security Event Processing
-
-
+## 4. Security Event Processing
 
 Security events are ingested, validated and normalised
 
 before being evaluated by deterministic detection rules.
 
-
-
 Detection capabilities include:
 
+- Potential brute-force activity
 
+- Suspicious successful authentication
 
-\- Potential brute-force activity
+- Reported malware activity
 
-\- Suspicious successful authentication
-
-\- Reported malware activity
-
-\- Reported privilege escalation
-
-
+- Reported privilege escalation
 
 Detected events can be registered as security incidents
 
 for investigation and lifecycle management.
 
-
-
-\## 5. AI-Assisted Investigation
-
-
+## 5. AI-Assisted Investigation
 
 The investigation workflow provides the language model
 
 with available incident evidence.
 
-
-
 The model generates structured investigation output
 
 containing:
 
+- Incident summary
 
+- Confirmed evidence
 
-\- Incident summary
+- Investigation hypotheses
 
-\- Confirmed evidence
+- Recommended actions
 
-\- Investigation hypotheses
+- Missing information
 
-\- Recommended actions
-
-\- Missing information
-
-\- Recommended severity
-
-
+- Recommended severity
 
 Evidence references and response structure are validated.
-
-
 
 Human review remains necessary because structural
 
@@ -194,17 +142,11 @@ validation cannot establish the factual correctness
 
 of every AI-generated conclusion.
 
-
-
-\## 6. MCP Tool Architecture
-
-
+## 6. MCP Tool Architecture
 
 ```mermaid
 
 flowchart TD
-
-
 
 &#x20;   A\[User Request] --> B\[Intent Validation]
 
@@ -228,11 +170,7 @@ flowchart TD
 
 ```
 
-
-
-\### Authorised Tools
-
-
+### Authorised Tools
 
 | Tool | Responsibility |
 
@@ -250,23 +188,15 @@ flowchart TD
 
 | scan\_cloud\_security | Terraform security assessment |
 
-
-
 The language model does not receive unrestricted shell
 
 execution or direct cloud deployment capabilities.
 
-
-
-\## 7. Vulnerability Intelligence
-
-
+## 7. Vulnerability Intelligence
 
 AegisSOC combines multiple vulnerability intelligence
 
 sources.
-
-
 
 | Source | Intelligence |
 
@@ -280,11 +210,7 @@ sources.
 
 | Asset context | Exposure and asset criticality |
 
-
-
 The platform uses a custom risk prioritisation model.
-
-
 
 This model is intended for research and demonstration
 
@@ -292,11 +218,7 @@ rather than representing an independently validated
 
 industry risk scoring standard.
 
-
-
-\## 8. Security Assessment Architecture
-
-
+## 8. Security Assessment Architecture
 
 | Assessment | Scanner | Execution Model |
 
@@ -312,27 +234,17 @@ industry risk scoring standard.
 
 | Terraform security | Trivy | Direct authorised scan |
 
-
-
 Container assessments are executed outside the AI agent.
-
-
 
 The platform does not expose the Docker daemon to the
 
 language model or dashboard.
 
-
-
-\## 9. Remediation Architecture
-
-
+## 9. Remediation Architecture
 
 ```mermaid
 
 flowchart TD
-
-
 
 &#x20;   A\[Vulnerability Findings] --> B\[Risk Assessment]
 
@@ -350,81 +262,53 @@ flowchart TD
 
 ```
 
-
-
 Remediation execution is restricted to supported
 
 laboratory operations.
 
-
-
 Approval records are stored for auditing purposes.
-
-
 
 Reviewer authentication and enterprise-grade
 
 authorisation are not currently implemented.
 
-
-
-\## 10. Infrastructure Security
-
-
+## 10. Infrastructure Security
 
 The application is deployed using Docker Compose.
 
-
-
 Implemented infrastructure controls include:
 
+- Dedicated non-root container user
 
+- Dropped Linux capabilities
 
-\- Dedicated non-root container user
+- Disabled privilege escalation
 
-\- Dropped Linux capabilities
+- Localhost-only dashboard port binding
 
-\- Disabled privilege escalation
+- Persistent security report storage
 
-\- Localhost-only dashboard port binding
+- Persistent Trivy cache
 
-\- Persistent security report storage
+- Container health checks
 
-\- Persistent Trivy cache
-
-\- Container health checks
-
-\- Operating system package upgrades
-
-
+- Operating system package upgrades
 
 The dashboard is intended for local laboratory use.
 
-
-
-\## 11. DevSecOps Architecture
-
-
+## 11. DevSecOps Architecture
 
 ```mermaid
 
 flowchart TD
 
-
-
 &#x20;   A\[Git Push or Pull Request] --> B\[Python Validation]
-
-
 
 &#x20;   B --> C\[SAST Validation]
 
 &#x20;   B --> D\[Cloud Security Validation]
 
-
-
 &#x20;   C --> E\[Docker Validation]
-
-
 
 &#x20;   E --> F\[Container Vulnerability Assessment]
 
@@ -432,19 +316,13 @@ flowchart TD
 
 &#x20;   F --> H\[Container Quality Gate]
 
-
-
 &#x20;   G --> I\[Security Report Artifacts]
 
 &#x20;   H --> I
 
 ```
 
-
-
 The CI configuration includes four validation jobs:
-
-
 
 1\. Python validation
 
@@ -454,17 +332,11 @@ The CI configuration includes four validation jobs:
 
 4\. Cloud infrastructure security validation
 
-
-
 The workflow is locally configured and validated.
 
 Remote execution requires GitHub publication.
 
-
-
-\## 12. Security Trust Boundaries
-
-
+## 12. Security Trust Boundaries
 
 | Boundary | Security Consideration |
 
@@ -486,59 +358,49 @@ Remote execution requires GitHub publication.
 
 | CI to external dependencies | Software supply chain security |
 
+## 13. Architecture Design Principles
 
+- Separation of responsibilities
 
-\## 13. Architecture Design Principles
+- Least privilege
 
+- Defence in depth
 
+- Explicit tool authorisation
 
-\- Separation of responsibilities
+- Restricted assessment targets
 
-\- Least privilege
+- Human oversight
 
-\- Defence in depth
+- Structured security evidence
 
-\- Explicit tool authorisation
+- Reproducible security testing
 
-\- Restricted assessment targets
+- Fail-closed validation where implemented
 
-\- Human oversight
+- Transparent reporting of limitations
 
-\- Structured security evidence
+## 14. Current Architectural Limitations
 
-\- Reproducible security testing
+- No enterprise identity and access management
 
-\- Fail-closed validation where implemented
+- No authenticated remediation approval system
 
-\- Transparent reporting of limitations
+- No continuous production SIEM ingestion
 
+- No comprehensive prompt-injection defence
 
+- No live AWS infrastructure monitoring
 
-\## 14. Current Architectural Limitations
+- No distributed security processing
 
+- No cryptographically verified scanner reports
 
+- No independently validated risk scoring model
 
-\- No enterprise identity and access management
+- Remote CI execution remains unverified
 
-\- No authenticated remediation approval system
-
-\- No continuous production SIEM ingestion
-
-\- No comprehensive prompt-injection defence
-
-\- No live AWS infrastructure monitoring
-
-\- No distributed security processing
-
-\- No cryptographically verified scanner reports
-
-\- No independently validated risk scoring model
-
-\- Remote CI execution remains unverified
-
-\- Production scalability has not been established
-
-
+- Production scalability has not been established
 
 AegisSOC is a defensive cybersecurity research
 
