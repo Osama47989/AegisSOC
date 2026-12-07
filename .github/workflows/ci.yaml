@@ -22,6 +22,8 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Configure Python
         uses: actions/setup-python@v5
@@ -39,14 +41,15 @@ jobs:
       - name: Validate Python syntax
         run: python -m compileall -q aegis tests dashboard.py
 
-      - name: Execute security tests
+      - name: Execute automated regression tests
         run: python -m pytest -v
 
-  docker-validation:
 
-    name: Docker Security Validation
+  sast-validation:
+
+    name: Static Application Security Testing
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
 
     needs: python-validation
 
@@ -54,6 +57,123 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Bandit
+        run: python -m pip install bandit==1.9.4
+
+      - name: Create security reports directory
+        run: mkdir -p reports
+
+      - name: Execute Bandit assessment
+        run: |
+          python -m bandit \
+            -r aegis dashboard.py \
+            -f json \
+            -o reports/bandit_scan.json \
+            --exit-zero
+
+      - name: Execute Semgrep assessment
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/src:ro" \
+            -w /src \
+            semgrep/semgrep@sha256:0c8dfa7aa1ca8c50233ec9110e8cd88d139dedd603d56507493f74c6f4b3e062 \
+            semgrep scan \
+            --config p/python \
+            --metrics=off \
+            --json \
+            aegis dashboard.py \
+            > reports/semgrep_scan.json
+
+      - name: Enforce security quality gate
+        run: |
+          python - <<'PYTHON'
+          import json
+          from pathlib import Path
+
+          bandit = json.loads(
+              Path("reports/bandit_scan.json").read_text(
+                  encoding="utf-8"
+              )
+          )
+
+          semgrep = json.loads(
+              Path("reports/semgrep_scan.json").read_text(
+                  encoding="utf-8"
+              )
+          )
+
+          for name, report in (
+              ("Bandit", bandit),
+              ("Semgrep", semgrep)
+          ):
+              if report.get("errors"):
+                  raise SystemExit(
+                      f"{name} reported scanning errors"
+                  )
+
+              if not isinstance(report.get("results"), list):
+                  raise SystemExit(
+                      f"{name} report is invalid"
+                  )
+
+          bandit_high = [
+              finding
+              for finding in bandit["results"]
+              if finding.get("issue_severity")
+              in {"HIGH", "CRITICAL"}
+          ]
+
+          semgrep_high = [
+              finding
+              for finding in semgrep["results"]
+              if finding.get("extra", {}).get("severity")
+              in {"ERROR", "HIGH", "CRITICAL"}
+          ]
+
+          print("Bandit findings:", len(bandit["results"]))
+          print("Semgrep findings:", len(semgrep["results"]))
+          print("Bandit blocking findings:", len(bandit_high))
+          print("Semgrep blocking findings:", len(semgrep_high))
+
+          if bandit_high or semgrep_high:
+              raise SystemExit("Security quality gate failed")
+
+          print("Security quality gate passed")
+          PYTHON
+
+      - name: Upload security assessment reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aegissoc-sast-reports
+          path: |
+            reports/bandit_scan.json
+            reports/semgrep_scan.json
+          retention-days: 30
+
+
+  docker-validation:
+
+    name: Docker Security Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    needs: sast-validation
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Build AegisSOC image
         run: docker build -t aegissoc:ci .
@@ -65,7 +185,10 @@ jobs:
       - name: Verify Trivy installation
         run: docker run --rm aegissoc:ci trivy --version
 
-      - name: Execute containerised security tests
+      - name: Verify Bandit installation
+        run: docker run --rm aegissoc:ci python -m bandit --version
+
+      - name: Execute containerised regression tests
         run: |
           docker run --rm aegissoc:ci python -m pytest -v -p no:cacheprovider
 
