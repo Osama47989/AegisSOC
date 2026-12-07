@@ -1,10 +1,6 @@
-\# AegisSOC - STRIDE Threat Model
+# AegisSOC - STRIDE Threat Model
 
-
-
-\## 1. Scope
-
-
+## 1. Scope
 
 This threat model evaluates the security architecture
 
@@ -14,17 +10,11 @@ security scanners, dashboard, remediation workflows,
 
 persistent storage and CI infrastructure.
 
-
-
 The assessment is based on the current laboratory
 
 implementation.
 
-
-
-\## 2. Protected Assets
-
-
+## 2. Protected Assets
 
 | Asset | Security Importance |
 
@@ -48,17 +38,11 @@ implementation.
 
 | CI security reports | High |
 
-
-
-\## 3. Trust Boundaries
-
-
+## 3. Trust Boundaries
 
 ```mermaid
 
 flowchart TD
-
-
 
 &#x20;   A\[Untrusted User Input] --> B\[Dashboard]
 
@@ -76,33 +60,21 @@ flowchart TD
 
 &#x20;   H --> I\[Human Review]
 
-
-
 &#x20;   F --> J\[Incident Database]
 
 &#x20;   F --> K\[External Intelligence APIs]
-
-
 
 &#x20;   I --> L\[Approved Laboratory Remediation]
 
 ```
 
-
-
 All data crossing a trust boundary should be
 
 considered potentially untrusted.
 
+## 4. STRIDE Threat Assessment
 
-
-\## 4. STRIDE Threat Assessment
-
-
-
-\### Spoofing
-
-
+### Spoofing
 
 | Threat | Existing Control | Residual Risk |
 
@@ -116,25 +88,17 @@ considered potentially untrusted.
 
 | Malicious tool identity | Explicit tool allowlist | Medium |
 
-
-
 Recommended improvements:
 
+- Implement authenticated user identities.
 
+- Introduce role-based access control.
 
-\- Implement authenticated user identities.
+- Authenticate remediation reviewers.
 
-\- Introduce role-based access control.
+- Verify external service identities.
 
-\- Authenticate remediation reviewers.
-
-\- Verify external service identities.
-
-
-
-\### Tampering
-
-
+### Tampering
 
 | Threat | Existing Control | Residual Risk |
 
@@ -150,27 +114,19 @@ Recommended improvements:
 
 | Compromised dependencies | Dependency and security scanning | High |
 
-
-
 Recommended improvements:
 
+- Cryptographically sign assessment reports.
 
+- Introduce file integrity verification.
 
-\- Cryptographically sign assessment reports.
+- Implement tamper-evident audit records.
 
-\- Introduce file integrity verification.
+- Pin external dependencies to verified versions.
 
-\- Implement tamper-evident audit records.
+- Validate scanner report provenance.
 
-\- Pin external dependencies to verified versions.
-
-\- Validate scanner report provenance.
-
-
-
-\### Repudiation
-
-
+### Repudiation
 
 | Threat | Existing Control | Residual Risk |
 
@@ -182,25 +138,17 @@ Recommended improvements:
 
 | Denial of tool execution | Structured execution response | Medium |
 
-
-
 Recommended improvements:
 
+- Introduce authenticated audit identities.
 
+- Persist tool execution records.
 
-\- Introduce authenticated audit identities.
+- Implement append-only security logs.
 
-\- Persist tool execution records.
+- Protect audit records against modification.
 
-\- Implement append-only security logs.
-
-\- Protect audit records against modification.
-
-
-
-\### Information Disclosure
-
-
+### Information Disclosure
 
 | Threat | Existing Control | Residual Risk |
 
@@ -214,27 +162,19 @@ Recommended improvements:
 
 | Accidental credential disclosure | Environment file exclusions | Medium |
 
-
-
 Recommended improvements:
 
+- Introduce secret detection.
 
+- Redact sensitive incident information.
 
-\- Introduce secret detection.
+- Implement access-controlled reports.
 
-\- Redact sensitive incident information.
+- Encrypt sensitive persistent data.
 
-\- Implement access-controlled reports.
+- Review information sent to external APIs.
 
-\- Encrypt sensitive persistent data.
-
-\- Review information sent to external APIs.
-
-
-
-\### Denial of Service
-
-
+### Denial of Service
 
 | Threat | Existing Control | Residual Risk |
 
@@ -250,27 +190,19 @@ Recommended improvements:
 
 | Resource exhaustion | Container isolation | Medium |
 
-
-
 Recommended improvements:
 
+- Implement request rate limiting.
 
+- Limit concurrent security assessments.
 
-\- Implement request rate limiting.
+- Define report size restrictions.
 
-\- Limit concurrent security assessments.
+- Configure container resource limits.
 
-\- Define report size restrictions.
+- Introduce workload monitoring.
 
-\- Configure container resource limits.
-
-\- Introduce workload monitoring.
-
-
-
-\### Elevation of Privilege
-
-
+### Elevation of Privilege
 
 | Threat | Existing Control | Residual Risk |
 
@@ -288,27 +220,19 @@ Recommended improvements:
 
 | Unauthorised remediation | Approval requirements | High |
 
-
-
 Recommended improvements:
 
+- Authenticate and authorise every sensitive operation.
 
+- Strengthen isolation of scanner processes.
 
-\- Authenticate and authorise every sensitive operation.
+- Implement capability-based tool permissions.
 
-\- Strengthen isolation of scanner processes.
+- Bind remediation approval to the exact authorised change.
 
-\- Implement capability-based tool permissions.
+- Introduce stronger AI policy enforcement.
 
-\- Bind remediation approval to the exact authorised change.
-
-\- Introduce stronger AI policy enforcement.
-
-
-
-\## 5. AI-Specific Threats
-
-
+## 5. AI-Specific Threats
 
 | Threat | Existing Mitigation | Remaining Limitation |
 
@@ -326,23 +250,15 @@ Recommended improvements:
 
 | Excessive agency | Restricted MCP capabilities | No formal security assurance |
 
-
-
 The AI model is not considered a trusted security
 
 decision-maker.
-
-
 
 Security-sensitive tool decisions are validated outside
 
 the language model.
 
-
-
-\## 6. Software Supply Chain Threats
-
-
+## 6. Software Supply Chain Threats
 
 The platform depends on external Python packages,
 
@@ -350,25 +266,19 @@ container images, scanner rules, vulnerability
 
 databases and GitHub Actions.
 
-
-
 Potential risks include:
 
+- Compromised Python packages.
 
+- Malicious container image updates.
 
-\- Compromised Python packages.
+- Compromised CI actions.
 
-\- Malicious container image updates.
+- Modified scanner rules.
 
-\- Compromised CI actions.
+- Inaccurate vulnerability intelligence.
 
-\- Modified scanner rules.
-
-\- Inaccurate vulnerability intelligence.
-
-\- Dependency version drift.
-
-
+- Dependency version drift.
 
 Existing controls include dependency checks,
 
@@ -376,15 +286,9 @@ vulnerability assessments, regression testing,
 
 selected image digest pinning and CI security gates.
 
-
-
 Further supply chain hardening is required.
 
-
-
-\## 7. Prioritised Security Risk Register
-
-
+## 7. Prioritised Security Risk Register
 
 | ID | Risk | Priority | Status |
 
@@ -410,43 +314,31 @@ Further supply chain hardening is required.
 
 | R10 | Sensitive security data disclosure | High | Partially mitigated |
 
-
-
 Risk priorities are qualitative engineering estimates,
 
 not independently validated risk scores.
 
-
-
-\## 8. Security Design Decisions
-
-
+## 8. Security Design Decisions
 
 AegisSOC implements the following defensive principles:
 
+- Least privilege.
 
+- Defence in depth.
 
-\- Least privilege.
+- Explicit tool authorisation.
 
-\- Defence in depth.
+- Restricted scanning targets.
 
-\- Explicit tool authorisation.
+- Human-reviewed remediation.
 
-\- Restricted scanning targets.
+- Structured security evidence.
 
-\- Human-reviewed remediation.
+- Separation of AI decisions from tool execution.
 
-\- Structured security evidence.
+- Transparent reporting of residual risks.
 
-\- Separation of AI decisions from tool execution.
-
-\- Transparent reporting of residual risks.
-
-
-
-\## 9. Residual Risk Statement
-
-
+## 9. Residual Risk Statement
 
 The current implementation demonstrates defensive
 
@@ -454,13 +346,9 @@ security engineering controls in a laboratory
 
 environment.
 
-
-
 The implemented controls reduce several identified
 
 risks but do not eliminate them.
-
-
 
 AegisSOC must not be treated as a production-ready
 
