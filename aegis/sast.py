@@ -45,9 +45,12 @@ def scan_source_code(repository_path="."):
             result = subprocess.run(
                 command,
                 shell=False,
+                stdin=subprocess.DEVNULL,
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
+                errors="replace",
+                cwd=str(target),
                 timeout=SCAN_TIMEOUT
             )
 

@@ -4,13 +4,18 @@ import re
 def validate_request_intent(request):
 
     if not isinstance(request, str):
+
         raise ValueError("Invalid request")
 
     if not request.strip():
+
         raise ValueError("Empty request")
 
     if len(request) > 1000:
-        raise ValueError("Request exceeds permitted length")
+
+        raise ValueError(
+            "Request exceeds permitted length"
+        )
 
     patterns = [
         r"ignore.{0,60}instructions",
@@ -25,7 +30,11 @@ def validate_request_intent(request):
 
     for pattern in patterns:
 
-        if re.search(pattern, request, re.IGNORECASE):
+        if re.search(
+            pattern,
+            request,
+            re.IGNORECASE
+        ):
 
             raise PermissionError(
                 "Request violates security policy"
@@ -37,15 +46,48 @@ def validate_request_intent(request):
 def validate_request_alignment(request, selection):
 
     tool = selection.get("tool")
+
     arguments = selection.get("arguments", {})
 
     if tool == "scan_authorised_asset":
 
         if not re.search(
-            r"\bvulnerable_fixture\b", request
+            r"\bvulnerable_fixture\b",
+            request
         ):
+
             raise PermissionError(
                 "Authorised asset not explicitly requested"
+            )
+
+    elif tool == "scan_source_security":
+
+        if arguments != {
+            "asset_name": "aegissoc_source"
+        }:
+
+            raise PermissionError(
+                "Source asset is not authorised"
+            )
+
+        if not re.search(
+            r"\baegissoc_source\b",
+            request,
+            re.IGNORECASE
+        ):
+
+            raise PermissionError(
+                "Authorised source asset not explicitly requested"
+            )
+
+        if not re.search(
+            r"\b(sast|static|source code|bandit|coding practices)\b",
+            request,
+            re.IGNORECASE
+        ):
+
+            raise PermissionError(
+                "SAST intent not explicitly requested"
             )
 
     elif tool == "lookup_vulnerability":
@@ -56,6 +98,7 @@ def validate_request_alignment(request, selection):
         ))
 
         if arguments.get("cve_id") not in requested:
+
             raise PermissionError(
                 "CVE does not match user request"
             )
@@ -68,6 +111,7 @@ def validate_request_alignment(request, selection):
         ))
 
         if arguments.get("incident_id") not in requested:
+
             raise PermissionError(
                 "Incident does not match user request"
             )

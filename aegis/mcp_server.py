@@ -1,40 +1,44 @@
 import json
-
 from pathlib import Path
+
 from mcp.server.fastmcp import FastMCP
 
 from aegis.intelligence import enrich_vulnerability
-from aegis.incidents import list_incidents
-from aegis.incidents import get_incident_history
-from aegis.scanner import scan_repository
-from aegis.scanner import extract_vulnerabilities
+from aegis.incidents import (
+    list_incidents,
+    get_incident_history
+)
+from aegis.scanner import (
+    scan_repository,
+    extract_vulnerabilities
+)
+from aegis.sast import generate_sast_report
 
 
 mcp = FastMCP("AegisSOC")
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 ALLOWED_TARGETS = {
     "vulnerable_fixture":
         PROJECT_ROOT / "samples" / "vulnerable_app"
 }
 
+ALLOWED_SOURCE_TARGETS = {
+    "aegissoc_source": PROJECT_ROOT
+}
+
 
 @mcp.tool()
 def lookup_vulnerability(cve_id: str) -> dict:
-    """Retrieve CVSS, EPSS and KEV intelligence."""
+    """Retrieve vulnerability intelligence for a CVE."""
 
-    result = enrich_vulnerability(cve_id)
-
-    if result is None:
-        return {"error": "Vulnerability not found"}
-
-    return result
+    return enrich_vulnerability(cve_id)
 
 
 @mcp.tool()
-def get_security_incidents() -> list[dict]:
-    """Retrieve stored security incidents."""
+def get_security_incidents() -> list:
+    """Retrieve registered security incidents."""
 
     incidents = list_incidents()
 
@@ -93,5 +97,26 @@ def scan_authorised_asset(asset_name: str) -> dict:
     }
 
 
+@mcp.tool()
+def scan_source_security(asset_name: str) -> dict:
+    """Perform SAST on the authorised aegissoc_source asset."""
+
+    if asset_name not in ALLOWED_SOURCE_TARGETS:
+
+        raise ValueError(
+            "Source asset is not authorised"
+        )
+
+    target = ALLOWED_SOURCE_TARGETS[asset_name]
+
+    report = generate_sast_report(target)
+
+    return {
+        "asset": asset_name,
+        **report
+    }
+
+
 if __name__ == "__main__":
+
     mcp.run(transport="stdio")
