@@ -19,6 +19,7 @@ from aegis.remediation import (
 from aegis.workflow import run_investigation
 from aegis.tool_agent import execute_security_request
 from aegis.unified_sast import generate_unified_sast_report
+from aegis.container_dashboard import container_security_dashboard
 
 
 REPORTS = Path(__file__).resolve().parent / "reports"
@@ -942,6 +943,7 @@ pages = {
     "Incident Management": incident_management,
     "Vulnerability Intelligence": vulnerability_intelligence,
     "Source Code Security": source_code_security,
+    "Container Security": container_security_dashboard,
     "AI Investigation": ai_investigation,
     "AI Security Console": ai_console,
     "Remediation Management": remediation_management,
