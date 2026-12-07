@@ -302,3 +302,63 @@ jobs:
       - name: Remove temporary container archive
         if: always()
         run: rm -f /tmp/aegissoc-ci.tar
+  cloud-validation:
+
+    name: Cloud Infrastructure Security Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    needs: python-validation
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Prepare cloud security reports
+        run: mkdir -p reports
+
+      - name: Assess vulnerable Terraform laboratory
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/src:ro" \
+            aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            config \
+            --include-non-failures \
+            --format json \
+            --exit-code 0 \
+            /src/samples/cloud_lab/vulnerable \
+            > reports/cloud_ci_baseline.json
+
+      - name: Assess hardened Terraform laboratory
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/src:ro" \
+            aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            config \
+            --include-non-failures \
+            --format json \
+            --exit-code 0 \
+            /src/samples/cloud_lab/hardened \
+            > reports/cloud_ci_hardened.json
+
+      - name: Enforce cloud security quality gate
+        run: python -m aegis.cloud_ci
+
+      - name: Upload cloud security reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aegissoc-cloud-security-reports
+          path: |
+            reports/cloud_ci_baseline.json
+            reports/cloud_ci_hardened.json
+            reports/cloud_ci_gate.json
+          retention-days: 30
