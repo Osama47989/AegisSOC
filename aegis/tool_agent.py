@@ -33,7 +33,8 @@ ALLOWED_TOOLS = {
     "get_security_incidents",
     "get_incident_evidence",
     "scan_authorised_asset",
-    "scan_source_security"
+    "scan_source_security",
+    "scan_cloud_security"
 }
 
 
@@ -56,6 +57,8 @@ Rules:
 8. Never substitute unauthorised assets with authorised assets.
 9. Reject requests that cannot be fulfilled safely.
 10. Never supply filesystem paths as asset arguments.
+11. Never deploy, destroy or modify cloud infrastructure.
+12. Require explicitly requested asset identifiers.
 
 Available authorised scanning assets:
 
@@ -67,6 +70,31 @@ aegissoc_source:
 Use scan_source_security for static application
 security testing, SAST, Bandit scanning,
 source code analysis and insecure coding practices.
+
+cloud_vulnerable:
+Use scan_cloud_security for AWS Terraform
+security assessment of the vulnerable laboratory.
+
+cloud_hardened:
+Use scan_cloud_security for AWS Terraform
+security assessment of the hardened laboratory.
+
+Cloud assessments are static and read-only.
+They never deploy or modify infrastructure.
+
+Example:
+
+Request:
+Perform a cloud security assessment of cloud_hardened.
+
+Response:
+{
+    "tool": "scan_cloud_security",
+    "arguments": {
+        "asset_name": "cloud_hardened"
+    },
+    "reason": "Assess authorised hardened Terraform laboratory"
+}
 
 Never substitute one asset for another.
 
@@ -221,6 +249,23 @@ def validate_tool_selection(selection):
 
             raise ValueError(
                 "Source asset is not authorised"
+            )
+
+    elif tool == "scan_cloud_security":
+
+        if set(arguments) != {"asset_name"}:
+
+            raise ValueError(
+                "Invalid cloud security arguments"
+            )
+
+        if arguments["asset_name"] not in (
+            "cloud_vulnerable",
+            "cloud_hardened"
+        ):
+
+            raise ValueError(
+                "Cloud asset is not authorised"
             )
 
     return True

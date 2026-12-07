@@ -13,6 +13,7 @@ from aegis.scanner import (
     extract_vulnerabilities
 )
 from aegis.sast import generate_sast_report
+from aegis.cloud_security import generate_cloud_security_report
 
 
 mcp = FastMCP("AegisSOC")
@@ -26,6 +27,11 @@ ALLOWED_TARGETS = {
 
 ALLOWED_SOURCE_TARGETS = {
     "aegissoc_source": PROJECT_ROOT
+}
+
+ALLOWED_CLOUD_TARGETS = {
+    "cloud_vulnerable": "vulnerable",
+    "cloud_hardened": "hardened"
 }
 
 
@@ -110,6 +116,34 @@ def scan_source_security(asset_name: str) -> dict:
     target = ALLOWED_SOURCE_TARGETS[asset_name]
 
     report = generate_sast_report(target)
+
+    return {
+        "asset": asset_name,
+        **report
+    }
+
+
+@mcp.tool()
+def scan_cloud_security(asset_name: str) -> dict:
+    """
+    Perform static AWS Terraform security assessment.
+
+    Authorised assets:
+    cloud_vulnerable
+    cloud_hardened
+
+    No infrastructure is deployed or modified.
+    """
+
+    if asset_name not in ALLOWED_CLOUD_TARGETS:
+
+        raise ValueError(
+            "Cloud asset is not authorised"
+        )
+
+    target = ALLOWED_CLOUD_TARGETS[asset_name]
+
+    report = generate_cloud_security_report(target)
 
     return {
         "asset": asset_name,
